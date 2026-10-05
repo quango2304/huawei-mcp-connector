@@ -295,6 +295,33 @@ class HealthMetricStats(BaseModel):
     daily: list[DailyStat] = Field(default_factory=list)
 
 
+class EmotionCounts(BaseModel):
+    """Emotion readings in a window. Huawei's "peace" is reported as calm.
+    Percentages are of all readings, computed from the counts."""
+
+    readings: int | None = None
+    happy: int | None = None
+    calm: int | None = None
+    unhappy: int | None = None
+    happy_pct: float | None = None
+    calm_pct: float | None = None
+    unhappy_pct: float | None = None
+
+
+class DailyEmotion(BaseModel):
+    day: str  # YYYY-MM-DD
+    counts: EmotionCounts
+
+
+class EmotionStats(BaseModel):
+    data_type: str
+    days: int
+    start_day: str
+    end_day: str
+    overall: EmotionCounts = Field(default_factory=EmotionCounts)
+    daily: list[DailyEmotion] = Field(default_factory=list)
+
+
 # --- Performance ------------------------------------------------------------
 
 

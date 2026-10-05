@@ -28,7 +28,7 @@ mcp = FastMCP(
     "Huawei Health",
     instructions=(
         "Read-only access to the owner's Huawei Health data: workouts, sleep, "
-        "resting heart rate, HRV, running ability and personal bests. If a tool "
+        "resting heart rate, HRV, SpO2, stress, emotion, running ability and personal bests. If a tool "
         "reports that login is required, call start_login, ask the user for the SMS "
         "code it triggers, then call submit_sms_code."
     ),
@@ -289,6 +289,42 @@ def get_hrv_stats(days: int = 28) -> dict:
         days: 1-730.
     """
     return _call(lambda c, tz: queries.hrv_stats(c, days, tz)).model_dump(mode="json")
+
+
+@mcp.tool()
+def get_spo2(days: int = 28) -> dict:
+    """Blood-oxygen saturation (SpO2, %) for the last N calendar days including
+    today: overall avg / max / min plus one entry per day with data. Days without
+    a reading are omitted (automatic SpO2 is off by default on most Huawei watches).
+
+    Args:
+        days: 1-730.
+    """
+    return _call(lambda c, tz: queries.spo2_stats(c, days, tz)).model_dump(mode="json")
+
+
+@mcp.tool()
+def get_stress(days: int = 28) -> dict:
+    """Stress score (1-99) for the last N calendar days including today: overall
+    avg / max / min plus one entry per day with data. Huawei's bands: 1-29
+    relaxed, 30-59 normal, 60-79 medium, 80-99 high.
+
+    Args:
+        days: 1-730.
+    """
+    return _call(lambda c, tz: queries.stress_stats(c, days, tz)).model_dump(mode="json")
+
+
+@mcp.tool()
+def get_emotion(days: int = 28) -> dict:
+    """Emotion readings for the last N calendar days including today: how many
+    readings were happy / calm / unhappy, with percentages, overall and per day
+    with data. Only on watches with Huawei's emotion feature.
+
+    Args:
+        days: 1-730.
+    """
+    return _call(lambda c, tz: queries.emotion_stats(c, days, tz)).model_dump(mode="json")
 
 
 @mcp.tool()

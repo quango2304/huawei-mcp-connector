@@ -10,11 +10,21 @@ from .analysis import (
     compare_training_periods,
     compute_weekly_trend_delta,
 )
-from .client import RESTING_HR_DATA_TYPE, SLEEP_RECORD_DATA_TYPE, HuaweiClient
+from .client import (
+    EMOTION_DATA_TYPE,
+    RESTING_HR_DATA_TYPE,
+    SLEEP_RECORD_DATA_TYPE,
+    SPO2_DATA_TYPE,
+    SPO2_FIELD,
+    STRESS_DATA_TYPE,
+    STRESS_FIELD,
+    HuaweiClient,
+)
 from .models import (
     ActivityDetail,
     ActivityRecord,
     AthleticPerformance,
+    EmotionStats,
     HealthMetricStats,
     SleepRecord,
     SportPersonalBests,
@@ -28,6 +38,7 @@ from .parsers import (
     parse_activity_detail,
     parse_activity_record,
     parse_athletic_performance,
+    parse_emotion_stats,
     parse_health_metric_stats,
     parse_personal_bests,
     parse_sleep_records,
@@ -190,6 +201,36 @@ def hrv_stats(client: HuaweiClient, days: int, tz: tzinfo) -> HealthMetricStats:
     return parse_health_metric_stats(
         raw, data_type=SLEEP_RECORD_DATA_TYPE, days=days,
         start_day=_iso_day(start), end_day=_iso_day(end), field_name=HRV_FIELD,
+    )
+
+
+def spo2_stats(client: HuaweiClient, days: int, tz: tzinfo) -> HealthMetricStats:
+    check_range("days", days, MAX_DAYS)
+    start, end = _day_window(days, tz)
+    raw = client.query_sample_set_stats(int(start), int(end), _tz_offset(tz), SPO2_DATA_TYPE)
+    return parse_health_metric_stats(
+        raw, data_type=SPO2_DATA_TYPE, days=days,
+        start_day=_iso_day(start), end_day=_iso_day(end), field_name=SPO2_FIELD,
+    )
+
+
+def stress_stats(client: HuaweiClient, days: int, tz: tzinfo) -> HealthMetricStats:
+    check_range("days", days, MAX_DAYS)
+    start, end = _day_window(days, tz)
+    raw = client.query_sample_set_stats(int(start), int(end), _tz_offset(tz), STRESS_DATA_TYPE)
+    return parse_health_metric_stats(
+        raw, data_type=STRESS_DATA_TYPE, days=days,
+        start_day=_iso_day(start), end_day=_iso_day(end), field_name=STRESS_FIELD,
+    )
+
+
+def emotion_stats(client: HuaweiClient, days: int, tz: tzinfo) -> EmotionStats:
+    check_range("days", days, MAX_DAYS)
+    start, end = _day_window(days, tz)
+    raw = client.query_sample_set_stats(int(start), int(end), _tz_offset(tz), EMOTION_DATA_TYPE)
+    return parse_emotion_stats(
+        raw, data_type=EMOTION_DATA_TYPE, days=days,
+        start_day=_iso_day(start), end_day=_iso_day(end),
     )
 
 

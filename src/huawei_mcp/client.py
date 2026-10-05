@@ -25,6 +25,15 @@ DEFAULT_CLIENT_ID = "106533743"
 SLEEP_RECORD_DATA_TYPE = "com.huawei.health.record.sleep"
 SLEEP_FRAGMENT_SUB_DATA_TYPE = "com.huawei.continuous.sleep.fragment"
 RESTING_HR_DATA_TYPE = "com.huawei.instantaneous.resting_heart_rate"
+# The API names the field spO2; requesting the SDK's "saturation" returns {}.
+SPO2_DATA_TYPE = "com.huawei.instantaneous.spo2"
+SPO2_FIELD = "spO2"
+# Field is stressScore; the SDK's "score" returns {}.
+STRESS_DATA_TYPE = "com.huawei.instantaneous.stress"
+STRESS_FIELD = "stressScore"
+# Not in the SDK's type list (emotion is an "extend" scope there). Multi-field:
+# allCount / happyCount / peaceCount / unHappyCount (sum) + *Ratio (avg/max/min).
+EMOTION_DATA_TYPE = "com.huawei.emotion"
 
 # periodStatistics requests are rejected (400) without strategy/groupOption/timeZone.
 STATS_STRATEGY = ["MAX", "MIN", "AVG", "SUM"]
@@ -149,12 +158,22 @@ class HuaweiClient:
             ),
         )
 
-    def query_sample_set_stats(self, start_day: int, end_day: int, tz_offset: str) -> Any:
-        """Daily resting heart-rate stats. Days are YYYYMMDD integers."""
+    def query_sample_set_stats(
+        self,
+        start_day: int,
+        end_day: int,
+        tz_offset: str,
+        data_type: str = RESTING_HR_DATA_TYPE,
+        field_names: list[str] | None = None,
+    ) -> Any:
+        """Daily stats over a sample set (resting HR by default). Days are YYYYMMDD integers.
+
+        An unknown data type returns {} rather than an error, same as one with no data.
+        """
         return self._request(
             "POST",
             "/sampleSet/periodStatistics:calculate",
-            json=self._stats_body(RESTING_HR_DATA_TYPE, start_day, end_day, tz_offset),
+            json=self._stats_body(data_type, start_day, end_day, tz_offset, field_names),
         )
 
     def query_athletic_performance(self, tz_offset: str) -> Any:

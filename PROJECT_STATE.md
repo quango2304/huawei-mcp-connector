@@ -1,6 +1,6 @@
 # Project State
 
-_Last updated: 2026-10-02_
+_Last updated: 2026-10-05_
 
 ## Status
 
@@ -20,7 +20,7 @@ src/huawei_mcp/
   auth.py      LoginManager: headless Playwright login + trusted profile; hands out a fresh token.
                All browser work runs in one dedicated thread (Playwright sync API is single-threaded;
                FastMCP dispatches tools across a pool). Silent refresh = re-login with password only.
-  server.py    FastMCP tools (HTTP on :8000/mcp, stateless). Auth tools + 14 data tools. Each data
+  server.py    FastMCP tools (HTTP on :8000/mcp, stateless). Auth tools + 17 data tools. Each data
                tool gets a token from LoginManager, builds a client, and retries once on 401.
   queries.py   One function per tool: validate input, call client, parse, aggregate.
   client.py    httpx wrapper for the Huawei API; raw JSON; region -> host map.
@@ -53,6 +53,10 @@ src/huawei_mcp/
   sleep `go_bed/fall_asleep/wakeup` values ms; personal-best times ms.
 - `periodStatistics` needs `strategy`, `groupOption="day"`, `timeZone="+HHMM"` or it 400s.
   `healthRecords` stats takes days as `"YYYYMMDD"` strings; `sampleSet` takes integers.
+- `sampleSet/periodStatistics` returns `{}` (not an error) for an unknown data type, so an empty
+  result does not prove a type is supported. All-day `com.huawei.instantaneous.heart_rate` returns
+  data, as do `com.huawei.instantaneous.spo2` and `com.huawei.instantaneous.stress`; `steps.delta`
+  returned `{}` on the test account.
 - The detail endpoint can't look up by id; the server finds the workout in the list first.
 - `activeTime` is ms. Period pace = sum(active s) / sum(km), never a mean of paces.
 
@@ -63,6 +67,13 @@ src/huawei_mcp/
   makes it rare. Falls back to a manual browser login.
 - Regions `dre` and `drcn` not verified with real data.
 - `get_personal_bests` verified only for `activity_type="running"`.
+- `get_spo2` verified with one manual reading. The API's field is `spO2`, not the SDK's `saturation`
+  (asking for `saturation` returns `{}`), so the query sends no `fieldNames`.
+- `get_stress` verified live. Same pattern: the API's field is `stressScore`, not the SDK's `score`.
+- `get_emotion` verified live (2 readings). Type `com.huawei.emotion` is not in the SDK's list (found by
+  probing; `instantaneous/continuous/health.record.emotion` all return `{}`). Seven fields: `allCount`,
+  `happyCount`, `peaceCount`, `unHappyCount` (`sum`) and `happyRatio/peaceRatio/unHappyRatio` (`avg`);
+  the tool recomputes percentages from the counts.
 
 ## Next
 

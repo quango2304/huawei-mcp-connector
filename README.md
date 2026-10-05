@@ -1,7 +1,7 @@
 # Huawei MCP Connector
 
 A local [MCP](https://modelcontextprotocol.io) server that lets an AI assistant such as Claude read
-your Huawei Health data: workouts, sleep, resting heart rate, HRV, running ability and personal bests.
+your Huawei Health data: workouts, sleep, resting heart rate, HRV, SpO2, stress, emotion, running ability and personal bests.
 
 - **Read-only.** It only queries data. It never writes.
 - **Logs in for you.** You give it your Huawei ID account and password once. It signs in, asks you for
@@ -38,6 +38,9 @@ The headless browser is used *only* to obtain the token; data requests use plain
 | `get_sleep_records` | Nightly sleep stages, score, efficiency, wake-ups |
 | `get_resting_heart_rate` | Daily resting heart rate |
 | `get_hrv_stats` | Nightly HRV |
+| `get_spo2` | Daily blood-oxygen (SpO2) |
+| `get_stress` | Daily stress score |
+| `get_emotion` | Happy / calm / unhappy emotion readings |
 | `get_athletic_performance` | Running ability, fatigue, predicted race times |
 | `get_personal_bests` | Personal records |
 | `health_check` | Server liveness check |

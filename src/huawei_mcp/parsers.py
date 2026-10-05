@@ -18,9 +18,12 @@ from .models import (
     ActivityDetail,
     ActivityRecord,
     AthleticPerformance,
+    DailyEmotion,
     DailyStat,
     DetailCollector,
     DetailSamplePoint,
+    EmotionCounts,
+    EmotionStats,
     HealthMetricStats,
     PersonalBestEntry,
     SamplePoint,
@@ -413,6 +416,52 @@ def parse_health_metric_stats(
         end_day=end_day,
         overall=overall,
         daily=daily,
+    )
+
+
+def _emotion_counts(entries: list[dict]) -> EmotionCounts:
+    """Counts come as per-field `sum`s; ratios are recomputed from them so a
+    multi-day window is weighted by readings, not averaged per day."""
+    sums: dict[str, int | None] = {}
+    for entry in entries:
+        name, stats = entry.get("fieldName"), entry.get("statistics")
+        if isinstance(name, str) and isinstance(stats, dict):
+            sums[name] = _strict_int(stats.get("sum"))
+    total = sums.get("allCount")
+
+    def pct(count: int | None) -> float | None:
+        if count is None or not total:
+            return None
+        return round(100 * count / total, 1)
+
+    happy, calm, unhappy = sums.get("happyCount"), sums.get("peaceCount"), sums.get("unHappyCount")
+    return EmotionCounts(
+        readings=total, happy=happy, calm=calm, unhappy=unhappy,
+        happy_pct=pct(happy), calm_pct=pct(calm), unhappy_pct=pct(unhappy),
+    )
+
+
+def parse_emotion_stats(
+    raw: Any, *, data_type: str, days: int, start_day: str, end_day: str
+) -> EmotionStats:
+    """overall from `results`, daily from `groupResults` (sorted, one per day)."""
+    overall = EmotionCounts()
+    daily: list[DailyEmotion] = []
+    if isinstance(raw, dict):
+        overall = _emotion_counts(_matching(raw.get("results"), None))
+        by_day: dict[str, list[dict]] = {}
+        groups = raw.get("groupResults")
+        for group in groups if isinstance(groups, list) else []:
+            if not isinstance(group, dict):
+                continue
+            for entry in _matching(group.get("groupStatistics"), None):
+                day = _day_str(entry.get("startDay"))
+                if day is not None:
+                    by_day.setdefault(day, []).append(entry)
+        daily = [DailyEmotion(day=day, counts=_emotion_counts(by_day[day])) for day in sorted(by_day)]
+    return EmotionStats(
+        data_type=data_type, days=days, start_day=start_day, end_day=end_day,
+        overall=overall, daily=daily,
     )
 
 
